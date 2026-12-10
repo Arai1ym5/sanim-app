@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sánim — прототип приложения</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: нежный, модный, уверенный — как приложение, которое уже в App Store
+   IDEA: ателье в кармане — лента-витрина, примерочная с вращающимся манекеном, карточки швей
+   PICTURE: хромированный розовый 3D-манекен и иллюстрации одежды на пастельных подиумах
+   COLOUR and TYPE: пудровый розовый, хром, тёмная слива для текста; Unbounded + Manrope
+   LAYOUT: телефон по центру сцены, слева бренд и быстрые переходы; на телефоне — во весь экран */
+:root{color-scheme:light;--bg:#fff8fa;--card:#fff;--ink:#2b1a22;--mut:#765a66;--pink:#f6b8cc;--pink2:#fde6ee;--rose:#e98bab;--deep:#b13f68;--line:#f2dbe4;--gold:#e0a13a;--safe:54px;--r:22px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:15px/1.5 Manrope,system-ui,sans-serif;color:var(--ink);background:radial-gradient(120% 90% at 80% 10%,#ffe9f0 0,#f9cfdd 45%,#f2b6ca 100%);overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2.5px solid var(--deep);outline-offset:2px;border-radius:12px}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;font-weight:500;margin:0;line-height:1.1;text-wrap:balance}
+svg{display:block}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* stage */
+.stage{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:clamp(32px,6vw,110px);padding:24px;position:relative;overflow:hidden}
+.bigword{position:absolute;left:-2vw;bottom:-4vw;font:700 clamp(120px,22vw,340px)/1 Unbounded,sans-serif;color:transparent;-webkit-text-stroke:2px rgba(177,63,104,.18);pointer-events:none;letter-spacing:-.04em}
+.deco{position:absolute;pointer-events:none;animation:float 9s ease-in-out infinite}
+.deco.d1{width:150px;top:8%;right:6%}.deco.d2{width:110px;bottom:10%;right:30%;animation-delay:-3s}.deco.d3{width:90px;top:14%;left:30%;animation-delay:-6s}
+@keyframes float{50%{transform:translateY(-18px) rotate(8deg)}}
+.side{max-width:360px;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:64px;height:64px;color:var(--deep)}
+.side h1{font-size:52px;font-weight:700;letter-spacing:-.03em}
+.side .slog{font:500 18px Unbounded,sans-serif;color:var(--deep);margin:18px 0 10px}
+.side p{color:#5c4350;margin:0 0 22px}
+.jump{display:flex;flex-direction:column;gap:8px}
+.jump button{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.55);backdrop-filter:blur(8px);font-weight:600;text-align:left;transition:.25s;min-height:48px}
+.jump button span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--pink);font:600 12px Unbounded,sans-serif}
+.jump button:hover,.jump button.on{background:#fff;transform:translateX(6px)}
+.jump button.on span{background:var(--deep);color:#fff}
+.side .note{font-size:13px;color:#6d5160;margin-top:18px}
+
+/* phone */
+.phone{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:56px;background:var(--bg);box-shadow:0 0 0 11px #2b1a22,0 0 0 13px #d7b4c3,0 50px 90px -30px rgba(120,30,70,.55);overflow:hidden;flex:none;z-index:2}
+.island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#120b0f;z-index:60}
+.scr{position:absolute;inset:0 0 84px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:none;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.scr.on{display:block;animation:enter .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+.top{position:sticky;top:0;z-index:20;padding:var(--safe) 18px 10px;background:rgba(255,248,250,.86);backdrop-filter:blur(14px)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.logo{display:flex;align-items:center;gap:8px;font:700 22px Unbounded,sans-serif;letter-spacing:-.02em}
+.logo svg{width:30px;height:30px;color:var(--deep)}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative;transition:.2s}
+.ib:hover{background:var(--pink2)}
+.dot{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--deep);border:2px solid var(--bg)}
+.pad{padding:0 18px}
+.ttl{font-size:24px;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:13px}
+
+/* avatars */
+.av{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));font:600 14px Unbounded,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(80,20,40,.35)}
+
+/* stories */
+.stories{display:flex;gap:14px;overflow-x:auto;padding:6px 18px 12px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;flex:none;width:70px}
+.ring{width:68px;height:68px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,var(--deep),var(--pink),#fff,var(--rose),var(--deep));display:grid;place-items:center;animation:spin 6s linear infinite}
+.ring .av{width:58px;height:58px;font-size:18px;border:3px solid var(--bg);animation:spin 6s linear infinite reverse}
+.story.me .ring{background:#efdbe3;animation:none}.story.me .av{animation:none;background:#fff;color:var(--deep);text-shadow:none;font-size:26px}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* tabs/chips */
+.seg{display:flex;gap:6px;padding:4px;border-radius:16px;background:#f7e6ec}
+.seg button{flex:1;padding:9px 6px;border-radius:12px;font-weight:700;font-size:13px;color:var(--mut);transition:.25s;min-height:40px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px -6px rgba(150,40,80,.4)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 14px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:600;font-size:13px;white-space:nowrap;transition:.2s;min-height:40px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip small{font-weight:500;opacity:.75;margin-left:4px}
+
+/* posts */
+.post{margin:6px 12px 22px;background:var(--card);border-radius:28px;padding:12px;box-shadow:0 14px 30px -22px rgba(150,40,80,.5)}
+.post header{display:flex;align-items:center;gap:10px;padding:2px 4px 10px}
+.post header b{display:block;font-size:14px}
+.post header small{color:var(--mut);font-size:12px}
+.follow{padding:8px 14px;border-radius:999px;background:var(--pink2);color:var(--deep);font-weight:700;font-size:12px;min-height:36px}
+.follow.on{background:#f3eef0;color:var(--mut)}
+.pic{position:relative;aspect-ratio:1/1.05;border-radius:22px;overflow:hidden;background:radial-gradient(90% 70% at 50% 35%,#fff 0,var(--g1) 55%,var(--g2) 100%);user-select:none}
+.pic .gar{position:absolute;inset:8% 14% 9%;width:72%;height:83%;filter:drop-shadow(0 18px 18px rgba(120,40,70,.28));animation:bob 5s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.pic .floor{position:absolute;left:22%;right:22%;bottom:6%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(120,40,70,.25),transparent)}
+.blob{position:absolute;animation:float 8s ease-in-out infinite}
+.pic .b1{width:22%;top:7%;right:7%}.pic .b2{width:16%;bottom:16%;left:6%;animation-delay:-4s}
+.made{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 6px;border-radius:999px;background:rgba(255,255,255,.8);backdrop-filter:blur(6px);font-size:11px;font-weight:800;min-height:32px}
+.made svg{width:20px;height:20px;color:var(--deep)}
+.burst{position:absolute;left:50%;top:45%;width:96px;height:96px;margin:-48px;color:#fff;opacity:0;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(177,63,104,.6))}
+.burst.go{animation:burst .9s ease}
+@keyframes burst{15%{opacity:1;transform:scale(1.2)}30%{transform:scale(.95)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1) translateY(-20px)}}
+.acts{display:flex;align-items:center;gap:2px;padding:6px 0 2px}
+.acts .cnt{font-weight:700;font-size:13px;margin-right:8px}
+.like svg{transition:transform .25s}
+.like.on svg{fill:var(--deep);stroke:var(--deep);animation:pop .4s}
+.save.on svg{fill:var(--ink)}
+@keyframes pop{50%{transform:scale(1.35)}}
+.cap{padding:0 6px}
+.cap h3{font-size:17px;margin:4px 0 4px}
+.cap p{margin:0;color:#4d3742;font-size:14px}
+.tags{color:var(--deep);font-size:13px;font-weight:600;margin-top:4px}
+.buy{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:20px;background:var(--pink2)}
+.buy small{display:block;color:var(--mut);font-size:12px}
+.buy strong{font:600 17px Unbounded,sans-serif;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;background:var(--deep);color:#fff;font-weight:800;font-size:14px;min-height:46px;transition:.2s;box-shadow:0 10px 20px -10px rgba(177,63,104,.8);white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn.lt{background:#fff;color:var(--ink);box-shadow:none;border:1.5px solid var(--line)}
+.btn.wide{width:100%}
+.buy .btn{margin-left:auto}
+.fw{margin:0 12px 22px;border-radius:28px;padding:22px;position:relative;overflow:hidden;color:#fff;background:linear-gradient(140deg,#d2577f,#9c2f58 70%,#6f2343)}
+.fw h3{font-size:22px;max-width:70%}
+.fw p{max-width:66%;font-size:13px;opacity:.92;margin:8px 0 14px}
+.fw .btn{background:#fff;color:var(--deep)}
+.fw .blob{width:120px;right:-14px;top:14px}.fw .blob+.blob{width:80px;right:70px;top:auto;bottom:-10px;animation-delay:-3s}
+.demo{font-size:12px;color:var(--mut);text-align:center;padding:0 24px 24px}
+
+/* avatar screen */
+.meas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.meas span{padding:5px 10px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-size:12px;font-weight:700}
+.meas span b{color:var(--deep)}
+.s3d{position:relative;margin:8px 12px 0;height:430px;border-radius:30px;overflow:hidden;background:radial-gradient(60% 45% at 50% 40%,#fff 0,#fde7ef 50%,#f5c4d4 100%)}
+.s3d::after{content:"";position:absolute;left:18%;right:18%;bottom:24px;height:30px;border-radius:50%;background:radial-gradient(closest-side,rgba(150,50,90,.28),transparent);pointer-events:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;z-index:1}
+#cv:active{cursor:grabbing}
+.s3d .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:2;font-size:12px;font-weight:700;color:var(--mut);background:rgba(255,255,255,.7);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.tools{position:absolute;right:10px;top:10px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.tools button{width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);display:grid;place-items:center;box-shadow:0 6px 14px -8px rgba(120,40,70,.5)}
+.tools button.on{background:var(--ink);color:#fff}
+.look{position:absolute;left:12px;top:12px;z-index:3;max-width:44%;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);border-radius:18px;padding:10px 12px}
+.look b{display:block;font:600 14px Unbounded,sans-serif;line-height:1.2}
+.look small{color:var(--mut);font-size:12px}
+.fallback{display:none;position:absolute;inset:40px 60px 50px;z-index:1}
+.nogl .fallback{display:block}.nogl #cv{display:none}
+.sect{padding:18px 18px 0}
+.sect h3{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sect h3 small{font:500 12px Manrope,sans-serif;color:var(--mut);margin-left:auto}
+.ward{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}
+.ward::-webkit-scrollbar{display:none}
+.wi{flex:none;width:86px;border-radius:20px;background:#fff;border:2px solid transparent;padding:6px 6px 8px;font-size:11px;font-weight:700;text-align:center;transition:.25s;box-shadow:0 8px 18px -14px rgba(150,40,80,.6)}
+.wi .th{height:72px;border-radius:14px;background:var(--pink2);display:grid;place-items:center;margin-bottom:5px}
+.wi .th svg{width:64px;height:64px}
+.wi.on{border-color:var(--deep);transform:translateY(-3px)}
+.wi small{display:block;color:var(--mut);font-weight:600}
+.opts{display:grid;gap:10px}
+.fitd{font-size:12px;color:var(--mut);margin:6px 2px 0}
+.total{display:flex;align-items:center;gap:12px;margin:16px 18px 0;padding:14px 16px;border-radius:22px;background:var(--ink);color:#fff}
+.total small{display:block;opacity:.75;font-size:12px}
+.total strong{font:600 20px Unbounded,sans-serif;white-space:nowrap}
+.total .btn{margin-left:auto;background:var(--pink);color:var(--ink);box-shadow:none}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.steps3 div{background:#fff;border-radius:16px;padding:10px;font-size:12px;font-weight:600;border:1.5px solid var(--line)}
+.steps3 b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pink);font:600 11px Unbounded,sans-serif;margin-bottom:6px}
+
+/* chat */
+.chat{margin:0 12px;border-radius:28px;background:#fff;padding:14px;box-shadow:0 14px 30px -22px rgba(150,40,80,.5)}
+.chat-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.chat-h .aiic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),var(--deep));color:#fff}
+.chat-h b{display:block;font:600 15px Unbounded,sans-serif}
+.chat-h small{color:#2f8a5b;font-weight:700;font-size:12px}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding:4px 2px;scrollbar-width:thin}
+.m{max-width:86%;padding:10px 13px;border-radius:18px;font-size:14px;line-height:1.45;animation:msg .35s ease}
+@keyframes msg{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.m.ai{background:var(--pink2);border-bottom-left-radius:6px;align-self:flex-start}
+.m.me{background:var(--ink);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.m img{display:block;max-width:150px;border-radius:12px;margin-top:6px}
+.m .acts2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.m .acts2 button{padding:8px 12px;border-radius:999px;background:#fff;font-weight:700;font-size:12px;color:var(--deep);min-height:36px}
+.typing{display:flex;gap:4px;padding:14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--deep);animation:ty 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{50%{transform:translateY(-5px);opacity:.4}}
+.qp{margin:10px 0}
+.qp .chip{font-size:12px;background:var(--bg)}
+.inrow{display:flex;gap:8px;align-items:center}
+.inrow input[type=text]{flex:1;height:48px;border-radius:999px;border:1.5px solid var(--line);padding:0 16px;font-size:16px;background:var(--bg)}
+.inrow input:focus{outline:none;border-color:var(--deep)}
+.att{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--pink2);color:var(--deep);flex:none;cursor:pointer}
+.snd{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:#fff;flex:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* tailors */
+.ctx{display:flex;align-items:center;gap:12px;margin:4px 18px 12px;padding:10px;border-radius:20px;background:#fff;border:1.5px solid var(--line)}
+.ctx .th{width:54px;height:54px;border-radius:14px;background:var(--pink2);display:grid;place-items:center;flex:none}
+.ctx .th svg{width:46px;height:46px}
+.ctx b{display:block;font-size:14px}
+.srch{display:flex;align-items:center;gap:8px;height:48px;border-radius:999px;background:#fff;border:1.5px solid var(--line);padding:0 14px;margin:8px 0}
+.srch input{flex:1;border:0;background:none;font-size:16px;height:100%}
+.srch input:focus{outline:none}
+.tl{margin:0 12px 14px;background:#fff;border-radius:26px;padding:14px;box-shadow:0 14px 30px -22px rgba(150,40,80,.5);animation:enter .4s both}
+.tl-top{display:flex;gap:12px;align-items:flex-start}
+.tl-top .av{width:58px;height:58px;font-size:18px;border-radius:20px}
+.tl-top b{font-size:15px;display:block}
+.tl-top small{color:var(--mut);font-size:12px;display:block}
+.stars{font-size:14px;letter-spacing:1px;background:linear-gradient(90deg,var(--gold) var(--v),#e3c6d1 var(--v));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-top:2px}
+.cert{display:inline-flex;margin-top:6px;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:linear-gradient(135deg,#fff,#fde0ea);border:1.5px solid #f3c2d3;font-size:11px;font-weight:800;color:var(--deep);white-space:nowrap}
+.cert svg{width:14px;height:14px}
+.tl-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.tl-st div{background:var(--bg);border-radius:14px;padding:8px 10px}
+.tl-st b{display:block;font-size:13px;white-space:nowrap}
+.tl-st small{color:var(--mut);font-size:11px}
+.rev{display:flex;gap:10px;align-items:center;font-size:13px;color:#4d3742;margin-bottom:12px}
+.rev .ph{display:flex;gap:4px;flex:none}
+.rev .ph span{width:40px;height:40px;border-radius:10px;background:var(--pink2);display:grid;place-items:center}
+.rev .ph svg{width:34px;height:34px}
+.rank{position:absolute;margin:-6px 0 0 -6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:600 11px/24px Unbounded,sans-serif;text-align:center}
+.empty{text-align:center;color:var(--mut);padding:30px}
+
+/* order */
+.card{margin:0 12px 14px;background:#fff;border-radius:26px;padding:16px;box-shadow:0 14px 30px -22px rgba(150,40,80,.5)}
+.sum{display:flex;gap:12px;align-items:center}
+.sum .th{width:76px;height:76px;border-radius:18px;background:var(--pink2);display:grid;place-items:center;flex:none}
+.sum .th svg{width:66px;height:66px}
+.sum b{font:600 15px Unbounded,sans-serif;display:block}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv:last-child{border:0}
+.kv span{color:var(--mut)}
+.kv b{white-space:nowrap}
+.pay{display:grid;gap:8px}
+.pay label{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:1.5px solid var(--line);cursor:pointer;font-weight:700;transition:.2s;min-height:52px}
+.pay label small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.pay input{accent-color:var(--deep);width:20px;height:20px}
+.pay label:has(input:checked){border-color:var(--deep);background:var(--pink2)}
+.pm{width:40px;height:28px;border-radius:8px;display:grid;place-items:center;font:700 11px Manrope;color:#fff;flex:none}
+.promo{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:repeating-linear-gradient(135deg,#fff 0 10px,#fdf0f4 10px 20px);border:1.5px dashed var(--rose);font-weight:700;min-height:52px;width:100%;text-align:left}
+.promo.on{background:var(--pink2);border-style:solid}
+.promo em{font-style:normal;color:var(--deep);margin-left:auto}
+.split{font-size:12px;color:var(--mut);margin-top:10px}
+.split .bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0}
+.split .bar i{display:block}
+.trk{position:relative;padding-left:34px}
+.trk .st{position:relative;padding:0 0 22px}
+.trk .st::before{content:"";position:absolute;left:-26px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #ecd3dc;transition:.4s}
+.trk .st::after{content:"";position:absolute;left:-18px;top:24px;bottom:2px;width:3px;background:#ecd3dc;border-radius:2px}
+.trk .st:last-child::after{display:none}
+.trk .st.done::before{background:var(--deep);border-color:var(--deep)}
+.trk .st.done::after{background:var(--deep)}
+.trk .st.cur::before{border-color:var(--deep);box-shadow:0 0 0 6px rgba(177,63,104,.18);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(177,63,104,.05)}}
+.trk b{display:block;font-size:14px}
+.trk small{color:var(--mut);font-size:12px}
+.trk .st:not(.done):not(.cur) b{color:#a68b97}
+.okay{text-align:center;padding:10px 0 4px}
+.okay svg{width:76px;height:76px;margin:0 auto 8px;color:var(--deep)}
+.okay .ring2{animation:draw 1s ease forwards;stroke-dasharray:240;stroke-dashoffset:240}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tchat{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.rate{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.rate button{font-size:30px;color:#ecd9e0;width:44px;height:44px}
+.rate button.on{color:var(--gold)}
+
+/* profile */
+.ph-head{position:relative;padding:var(--safe) 18px 22px;background:linear-gradient(160deg,#ffe6ee,#f6b8cc 60%,#ec9cb8);overflow:hidden}
+.ph-head .blob{width:120px;right:-20px;top:40px}
+.ph-head .blob+.blob{width:70px;right:90px;top:auto;bottom:-14px}
+.me-av{width:86px;height:86px;font-size:30px;border:4px solid #fff;box-shadow:0 10px 24px -10px rgba(120,30,70,.6)}
+.ph-head h2{font-size:24px;margin-top:10px}
+.ph-head p{margin:4px 0 0;color:#4d3742;font-size:14px;max-width:80%}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 18px 0}
+.stats div{background:#fff;border-radius:18px;padding:12px;text-align:center;box-shadow:0 10px 20px -16px rgba(150,40,80,.6)}
+.stats b{display:block;font:600 18px Unbounded,sans-serif;white-space:nowrap}
+.stats small{color:var(--mut);font-size:12px}
+.wrapped{position:relative;margin:16px 12px 0;border-radius:28px;padding:20px;overflow:hidden;color:#fff;background:linear-gradient(130deg,#2b1a22,#6f2343 55%,#d2577f);min-height:180px}
+.wrapped::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.25) 45%,transparent 60%);background-size:250% 100%;animation:shine 4s linear infinite}
+@keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
+.wrapped small{opacity:.8;font-weight:700}
+.wrapped h3{font-size:22px;margin:6px 0 10px;max-width:72%}
+.wrapped .sw{display:flex;gap:6px}
+.wrapped .sw i{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.7)}
+.wrapped .blob{width:110px;right:-10px;bottom:-10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 20px}
+.gc{background:#fff;border-radius:22px;padding:8px;box-shadow:0 10px 20px -16px rgba(150,40,80,.6);text-align:left}
+.gc .th{aspect-ratio:1;border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff,var(--g1))}
+.gc .th svg{width:80%;height:80%}
+.gc b{display:block;font-size:13px;margin:8px 4px 0}
+.gc small{color:var(--mut);font-size:12px;margin:0 4px}
+.inc{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:12px}
+.inc i{flex:1;border-radius:8px 8px 4px 4px;background:linear-gradient(var(--rose),var(--pink));animation:grow .8s both}
+.inc i:last-child{background:linear-gradient(var(--deep),var(--rose))}
+@keyframes grow{from{transform:scaleY(0);transform-origin:bottom}}
+
+/* tab bar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;padding:6px 10px 22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;background:rgba(255,255,255,.9);backdrop-filter:blur(16px);border-top:1px solid var(--line);z-index:40}
+.tabbar::after{content:"";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#2b1a22}
+.tb{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:#8f7380;min-height:48px;justify-content:center;transition:.2s}
+.tb.on{color:var(--deep)}
+.tb.on .ico{stroke-width:2.2;transform:translateY(-2px)}
+.tb .ico{transition:.25s}
+.tb.mid{position:relative;top:-14px}
+.tb.mid span.c{width:60px;height:60px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(140deg,#f8c7d7,var(--deep));color:#fff;box-shadow:0 12px 22px -10px rgba(177,63,104,.9);transition:.3s}
+.tb.mid span.c svg{width:36px;height:36px}
+.tb.mid.on span.c{transform:rotate(-8deg) scale(1.06)}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:70;padding:12px 16px;border-radius:18px;background:var(--ink);color:#fff;font-weight:700;font-size:13px;opacity:0;transform:translateY(12px);transition:.3s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.hearts{position:absolute;inset:0;pointer-events:none;z-index:65;overflow:hidden}
+.hearts i{position:absolute;bottom:-30px;font-style:normal;color:var(--rose);animation:rise 2.4s ease-out forwards}
+@keyframes rise{to{transform:translateY(-760px) rotate(25deg);opacity:0}}
+
+@media(max-width:900px){.stage{flex-direction:column;gap:22px}.side{max-width:560px;text-align:center}.brand{justify-content:center}.side p,.side .note{display:none}.jump{flex-direction:row;flex-wrap:wrap;justify-content:center}.jump button:hover,.jump button.on{transform:none}.side h1{font-size:40px}.side .slog{margin:8px 0 14px}}
+@media(max-width:520px){:root{--safe:14px}.stage{padding:0;display:block}.side,.bigword,.deco{display:none}.phone{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}.island{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#f6e7ee"/><stop offset=".45" stop-color="#b9a0b0"/><stop offset=".55" stop-color="#fff"/><stop offset=".72" stop-color="#dcc6d3"/><stop offset="1" stop-color="#7f6577"/></linearGradient>
+<linearGradient id="pchrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffd3e2"/><stop offset=".47" stop-color="#e17fa3"/><stop offset=".56" stop-color="#fff4f8"/><stop offset=".75" stop-color="#f4adc5"/><stop offset="1" stop-color="#a54670"/></linearGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#5a1d36" stop-opacity="0"/><stop offset="1" stop-color="#5a1d36" stop-opacity=".22"/></linearGradient>
+<mask id="sMask"><rect width="100" height="100" fill="#000"/><path d="M73 25C61 11 27 15 29 36C31 55 72 45 72 67C72 88 37 93 25 78" stroke="#fff" stroke-width="21" fill="none" stroke-linecap="round"/></mask>
+<symbol id="logoS" viewBox="0 0 100 100"><g id="fp" mask="url(#sMask)" fill="none" stroke="currentColor" stroke-width="2.7"></g></symbol>
+<symbol id="blobA" viewBox="0 0 100 100"><path d="M52 6C76 4 95 25 92 50C89 74 70 95 47 92C24 89 6 72 9 48C12 25 30 8 52 6Z" fill="url(#pchrome)"/><ellipse cx="36" cy="30" rx="15" ry="7" fill="#fff" opacity=".85" transform="rotate(-35 36 30)"/></symbol>
+<symbol id="blobB" viewBox="0 0 100 100"><circle cx="50" cy="50" r="32" fill="none" stroke="url(#chrome)" stroke-width="17"/><path d="M28 34A28 28 0 0 1 52 22" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/></symbol>
+<symbol id="blobC" viewBox="0 0 100 100"><path d="M14 72C12 34 44 30 50 52C56 74 88 70 86 30" fill="none" stroke="url(#chrome)" stroke-width="15" stroke-linecap="round"/><path d="M20 58C22 44 34 40 40 46" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 9 2.2C21 15 12 20.5 12 20.5Z"/></symbol>
+</defs>
+</svg>
+
+<div class="stage">
+  <div class="bigword" aria-hidden="true">Sánim</div>
+  <svg class="deco d1" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobB"/></svg>
+  <svg class="deco d2" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobA"/></svg>
+  <svg class="deco d3" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobC"/></svg>
+
+  <aside class="side">
+    <div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoS"/></svg><h1>Sánim</h1></div>
+    <div class="slog">Your design is your mark</div>
+    <p>Соцсеть моды из Алматы: придумай одежду с AI или нарисуй сама, примерь на свой 3D-аватар и закажи пошив у проверенной швеи.</p>
+    <nav class="jump" aria-label="Экраны прототипа">
+      <button data-go="feed"><span>1</span>Лента</button>
+      <button data-go="avatar"><span>2</span>Мой аватар и AI-стилист</button>
+      <button data-go="tailors"><span>3</span>Швеи с рейтингом</button>
+      <button data-go="order"><span>4</span>Заказ и трекинг</button>
+      <button data-go="profile"><span>5</span>Профиль и Wrapped</button>
+    </nav>
+    <div class="note">Кликабельный прототип для защиты MAN322. Имена, цены и отзывы в нём примерные.</div>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="island" aria-hidden="true"></div>
+
+    <!-- FEED -->
+    <section class="scr" id="s-feed" aria-label="Лента">
+      <div class="top">
+        <div class="row">
+          <div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoS"/></svg>Sánim</div>
+          <span class="sp"></span>
+          <button class="ib" aria-label="Уведомления" data-toast="3 новых лайка на твой дизайн и ответ от швеи"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="dot"></span></button>
+          <button class="ib" aria-label="Сообщения" data-toast="Сообщения появятся в полной версии"><svg class="ico" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="M21 3 14.5 21l-4.5-7-7-4.5Z"/></svg></button>
+        </div>
+      </div>
+      <div class="stories" id="stories"></div>
+      <div class="pad" style="margin-bottom:12px"><div class="seg" id="feedTabs" role="tablist"><button class="on" data-ft="you" role="tab">Для тебя</button><button data-ft="trend" role="tab">Тренды</button><button data-ft="fw" role="tab">Fashion Week</button></div></div>
+      <div id="posts"></div>
+      <div class="demo">Пример контента: дизайнеры и цены вымышленные</div>
+    </section>
+
+    <!-- AVATAR -->
+    <section class="scr" id="s-avatar" aria-label="Мой аватар">
+      <div class="top">
+        <div class="row"><h2 class="ttl">Мой аватар</h2><span class="sp"></span><button class="ib" aria-label="Как создаётся аватар" data-toast="Аватар строится по 2 фото в полный рост и меркам"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></button></div>
+        <div class="meas"><span>Рост <b>165</b></span><span>Грудь <b>84</b></span><span>Талия <b>64</b></span><span>Бёдра <b>92</b></span></div>
+      </div>
+      <div class="s3d" id="s3d">
+        <canvas id="cv" aria-label="3D-аватар в текущем образе, можно вращать"></canvas>
+        <div class="fallback" id="fallback"></div>
+        <div class="look"><b id="lookT">Худи «Оюлы»</b><small id="lookA">by Айгерим Касымова</small></div>
+        <div class="tools">
+          <button id="tWalk" aria-label="Показать в движении" title="Пройтись"><svg class="ico" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-6 3 2v5M10 15l1.5-6L15 11l3 1M11.5 9 8 10l-1 3"/></svg></button>
+          <button id="tRot" class="on" aria-label="Автовращение" title="Вращение"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+          <button id="tReset" aria-label="Снять всё" title="Снять одежду"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+        </div>
+        <div class="hint">Тяни, чтобы повернуть</div>
+      </div>
+
+      <div class="sect">
+        <h3>Гардероб <small>нажми, чтобы примерить</small></h3>
+        <div class="ward" id="ward"></div>
+      </div>
+      <div class="sect opts">
+        <div><h3>Фасон</h3><div class="seg" id="fits"></div><div class="fitd" id="fitd"></div></div>
+        <div><h3>Ткань</h3><div class="chips" id="fabs"></div></div>
+      </div>
+      <div class="total"><div><small>Итого с пошивом</small><strong id="tot">24 000 ₸</strong></div><button class="btn" data-go="tailors">Выбрать швею</button></div>
+
+      <div class="sect"><h3>Sánim AI-стилист</h3></div>
+      <div class="chat">
+        <div class="chat-h"><span class="aiic"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg></span><div><b>Стилист</b><small>онлайн</small></div></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <div class="chips qp" id="qp"></div>
+        <form class="inrow" id="chatF">
+          <label class="att" title="Загрузить рисунок"><input type="file" accept="image/*" id="up" class="vh"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span class="vh">Загрузить рисунок</span></label>
+          <label class="vh" for="q">Сообщение стилисту</label>
+          <input type="text" id="q" placeholder="Опиши, что хочешь надеть" autocomplete="off">
+          <button class="snd" aria-label="Отправить"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+      </div>
+      <div class="sect" style="padding-bottom:24px">
+        <h3>Как появился аватар</h3>
+        <div class="steps3"><div><b>1</b>Фото спереди и сбоку</div><div><b>2</b>Рост, вес, обхваты</div><div><b>3</b>AI строит 3D-модель</div></div>
+      </div>
+    </section>
+
+    <!-- TAILORS -->
+    <section class="scr" id="s-tailors" aria-label="Швеи">
+      <div class="top">
+        <div class="row"><h2 class="ttl">Швеи Алматы</h2><span class="sp"></span><span class="sub" id="tcount"></span></div>
+        <div class="srch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><label class="vh" for="ts">Поиск швеи</label><input id="ts" type="search" placeholder="Имя, район или что шьёт"></div>
+        <div class="chips" id="tf"><button class="chip on" data-tf="rating">Рейтинг</button><button class="chip" data-tf="price">Цена</button><button class="chip" data-tf="days">Срок</button><button class="chip" data-tf="cert">С сертификатом</button></div>
+      </div>
+      <div class="ctx" id="tctx"></div>
+      <div id="tlist"></div>
+    </section>
+
+    <!-- ORDER -->
+    <section class="scr" id="s-order" aria-label="Заказ">
+      <div class="top"><div class="row"><h2 class="ttl" id="oTitle">Оформление</h2></div></div>
+      <div id="order"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="scr" id="s-profile" aria-label="Профиль">
+      <div class="ph-head">
+        <svg class="blob" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobB"/></svg>
+        <svg class="blob" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobA"/></svg>
+        <span class="av me-av" style="--a:#f9c9d8;--b:#b13f68">Ж</span>
+        <h2>Жанна, 20</h2>
+        <p>@zhanna.style · Алматы. Люблю пудровый, оверсайз и казахские орнаменты.</p>
+      </div>
+      <div class="pad" style="margin-top:14px"><div class="seg" id="roles"><button class="on" data-role="client">Клиент</button><button data-role="designer">Дизайнер</button><button data-role="tailor">Швея</button></div></div>
+      <div id="prof"></div>
+    </section>
+
+    <nav class="tabbar" aria-label="Навигация">
+      <button class="tb" data-go="feed"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Лента</button>
+      <button class="tb" data-go="tailors"><svg class="ico" viewBox="0 0 24 24"><path d="M19 3 6 16"/><circle cx="20" cy="2.8" r="1"/><path d="M6 16c-3 1-3 5 0 5s3-4 0-5Z"/><path d="M14 8c3 2 5 5 4 10"/></svg>Швеи</button>
+      <button class="tb mid" data-go="avatar" aria-label="Мой аватар"><span class="c"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoS"/></svg></span></button>
+      <button class="tb" data-go="order"><svg class="ico" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Заказы</button>
+      <button class="tb" data-go="profile"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.5 8 6"/></svg>Профиль</button>
+    </nav>
+    <div class="hearts" id="hearts"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const fmt=n=>Math.round(n).toLocaleString('ru-RU').replace(/\s/g,' ')+' ₸';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* fingerprint S */
+{let h='';for(let r=4;r<70;r+=5.4)h+=`<ellipse cx="51" cy="52" rx="${r.toFixed(1)}" ry="${(r*1.16).toFixed(1)}" transform="rotate(${(r*1.3).toFixed(0)} 51 52)"/>`;$('#fp').innerHTML=h}
+
+/* ---------- data ---------- */
+const PEOPLE={
+ aigerim:{n:'Айгерим Касымова',h:'aigerim.atelier',r:4.9,c:['#f9c9d8','#d9577f']},
+ dana:{n:'Дана Мусина',h:'dana.makes',r:4.8,c:['#e4d3f6','#9b6cc6']},
+ timur:{n:'Тимур Бекжанов',h:'tau.wear',r:4.7,c:['#cfe3f6','#5f8fc4']},
+ madina:{n:'Мадина Сейткали',h:'madi.sews',r:4.9,c:['#ffe2c7','#e0884f']},
+ aliya:{n:'Алия Нурланова',h:'aliya.n',r:4.8,c:['#c7ead8','#3f9a72']},
+ me:{n:'Жанна',h:'zhanna.style',r:5.0,c:['#f9c9d8','#b13f68']}};
+const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const av=(p,cls='')=>`<span class="av ${cls}" style="--a:${p.c[0]};--b:${p.c[1]}" aria-hidden="true">${esc(ini(p.n))}</span>`;
+
+const DESIGNS=[
+ {id:'oyu',t:'Худи «Оюлы»',a:'aigerim',price:24000,likes:1240,com:86,fab:'Футер',fw:1,bg:['#fbd3e0','#f2a9c2'],
+  cap:'Қошқар мүйіз — орнамент «бараньи рога», но в пудровом. Oversize, мягкий футер.',tags:'#оверсайз #орнамент #алматы',
+  o:{top:{type:'hoodie',color:'#f7bdd0',print:'ornament',ink:'#b84a73'},bottom:{type:'pants',color:'#fbf3f5',print:'none'}}},
+ {id:'alma',t:'Платье «Алма»',a:'dana',price:28000,likes:980,com:54,fab:'Шёлк',fw:1,bg:['#efe2fb','#cfb6ee'],
+  cap:'Лавандовое миди в горошек, плиссированная юбка. Для выпускного и свиданий.',tags:'#выпускной #миди',
+  o:{top:{type:'dress',color:'#dccbf2',print:'dots',ink:'#fff'},bottom:null}},
+ {id:'tau',t:'Футболка «Тау»',a:'timur',price:12000,likes:760,com:31,fab:'Хлопок',bg:['#dbeaf8','#a9c8ec'],
+  cap:'Линия гор Алатау на белом хлопке. Базовая вещь, которую хочется носить каждый день.',tags:'#базa #горы',
+  o:{top:{type:'tee',color:'#fdfafb',print:'mountains',ink:'#e48aa8'},bottom:{type:'skirt',color:'#c4dcf4',print:'none'}}},
+ {id:'bult',t:'Комплект «Бұлт»',a:'madina',price:19000,likes:1530,com:112,fab:'Лён',fw:1,bg:['#fde8d6','#f6c39d'],
+  cap:'Белый кроп-топ и юбка в небесную клетку. Лёгкий лён для алматинского лета.',tags:'#лето #клетка',
+  o:{top:{type:'crop',color:'#fffaf7',print:'none'},bottom:{type:'skirt',color:'#c4dcf4',print:'checks',ink:'#6f9bd0'}}},
+ {id:'gul',t:'Костюм «Гүл»',a:'aliya',price:22000,likes:640,com:27,fab:'Хлопок',bg:['#ddf3e7','#a9dcc2'],
+  cap:'Розовый кроп и брюки wide-leg в сердечки. Для учёбы, кофе и фото у фонтанов.',tags:'#wideleg #сердечки',
+  o:{top:{type:'crop',color:'#f7bdd0',print:'none'},bottom:{type:'pants',color:'#ffe3cf',print:'hearts',ink:'#e9809f'}}}];
+const MY=[
+ {id:'m1',t:'Свитшот «Түн»',a:'me',price:18000,likes:312,bg:['#e4d3f6','#c3a8e8'],o:{top:{type:'hoodie',color:'#3b2c34',print:'dots',ink:'#f6b8cc'},bottom:null}},
+ {id:'m2',t:'Юбка «Шие»',a:'me',price:10000,likes:205,bg:['#fbd3e0','#f2a9c2'],o:{top:{type:'crop',color:'#fff',print:'none'},bottom:{type:'skirt',color:'#e0607e',print:'stripes',ink:'#fff'}}},
+ {id:'m3',t:'Футболка «Мен»',a:'me',price:12000,likes:448,bg:['#fde8d6','#f6c39d'],o:{top:{type:'tee',color:'#f8e7a6',print:'hearts',ink:'#e0607e'},bottom:null}}];
+const TAILORS=[
+ {n:'Гульнара Ахметова',d:'Бостандыкский р-н',s:'Трикотаж, худи',r:4.9,rev:214,ord:356,days:'4–5 дней',dn:4,from:9000,cert:1,q:'Сшила худи точно по меркам, швы ровные, прислала фото до отправки.',who:'Камила',c:['#f9c9d8','#d9577f']},
+ {n:'Сауле Нурпеисова',d:'Алмалинский р-н',s:'Платья, шёлк',r:4.8,rev:167,ord:281,days:'5–6 дней',dn:5,from:8500,cert:1,q:'Платье сидит идеально, хотя у меня нестандартный рост.',who:'Асель',c:['#e4d3f6','#9b6cc6']},
+ {n:'Динара Касенова',d:'Медеуский р-н',s:'Срочный пошив',r:4.8,rev:98,ord:143,days:'3–4 дня',dn:3,from:11000,cert:1,q:'Успела к выпускному за три дня. Очень аккуратно.',who:'Дильназ',c:['#ffe2c7','#e0884f']},
+ {n:'Ербол Тулегенов',d:'Ауэзовский р-н',s:'Брюки, костюмы',r:4.6,rev:73,ord:120,days:'5–7 дней',dn:5,from:7500,cert:0,q:'Брюки хорошие, но пришлось один раз уточнять длину.',who:'Арман',c:['#cfe3f6','#5f8fc4']},
+ {n:'Жанар Бекова',d:'Наурызбайский р-н',s:'Юбки, детское',r:4.5,rev:41,ord:58,days:'6–7 дней',dn:6,from:7000,cert:0,q:'Недорого и мило, юбка плиссе держит форму.',who:'Мадина',c:['#c7ead8','#3f9a72']}];
+const FITS=[{n:'Oversize',k:1.08,d:'Свободно, с запасом в плечах и длине'},{n:'Regular',k:1,d:'Классическая посадка по твоим меркам'},{n:'Slim fit',k:.97,d:'Ближе к телу, подчёркивает силуэт'}];
+const FABS=[{n:'Хлопок',p:0,ro:.85},{n:'Футер',p:2000,ro:.95},{n:'Лён',p:3500,ro:.9},{n:'Шёлк',p:7000,ro:.38}];
+const PRICE={hoodie:24000,tee:12000,crop:9000,dress:28000,skirt:10000,pants:12000};
+const NAME={hoodie:'худи',tee:'футболка',crop:'кроп-топ',dress:'платье',skirt:'юбка',pants:'брюки'};
+
+const S={design:DESIGNS[0],outfit:JSON.parse(JSON.stringify(DESIGNS[0].o)),fit:1,fab:1,tailor:null,paid:false,step:0,pay:'kaspi',promo:false,ft:'you',tf:'rating',role:'client',liked:{},saved:{},follow:{},upload:null,aiN:0,rate:0};
+
+/* ---------- garment illustrations ---------- */
+const SH={
+ hoodie:{d:'M80 44Q78 13 100 11Q122 13 120 44Z M58 56L84 40Q100 52 116 40L142 56L170 152Q160 160 150 158L138 104L139 204Q100 212 61 204L62 104L50 158Q40 160 30 152Z',x:'<path d="M88 41Q100 22 112 41Q100 50 88 41Z" fill="#3a1a28" opacity=".22"/><path d="M74 160Q100 154 126 160L130 188L70 188Z M94 50L92 80 M106 50L108 80 M62 196Q100 204 138 196"/>'},
+ tee:{d:'M62 42L86 32Q100 44 114 32L138 42L172 74L152 96L140 86L140 204Q100 210 60 204L60 86L48 96L28 74Z',x:'<path d="M86 32Q100 50 114 32 M46 90L58 80 M154 90L142 80"/>'},
+ dress:{d:'M82 28L90 28Q100 42 110 28L118 28L124 70Q124 92 114 102L156 208Q100 224 44 208L86 102Q76 92 76 70Z',x:'<path d="M82 28L80 12 M118 28L120 12 M86 102Q100 108 114 102 M92 108L76 214 M108 108L124 214 M100 110L100 218"/>'},
+ crop:{d:'M70 42L88 34Q100 46 112 34L130 42L150 66L136 76L128 68L128 98Q100 102 72 98L72 68L64 76L50 66Z',x:'<path d="M88 34Q100 50 112 34"/>'},
+ skirt:{d:'M74 106L126 106L156 212Q100 224 44 212Z',x:'<path d="M74 114L126 114 M88 116L74 216 M100 116L100 220 M112 116L126 216"/>'},
+ pants:{d:'M70 104L130 104L146 222L114 222L100 140L86 222L54 222Z',x:'<path d="M70 112L130 112 M100 112L100 138"/>'}};
+const VB={hoodie:'0 0 200 240',tee:'0 0 200 240',dress:'0 0 200 240',crop:'40 18 120 96',skirt:'30 96 140 136',pants:'40 98 120 132'};
+let uidN=0;
+function hex2(c){c=c.replace('#','');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))}
+function inkOf(g){if(g.ink)return g.ink;const [r,gg,b]=hex2(g.color);const l=(r*.3+gg*.59+b*.11);if(l>235)return'#e48aa8';if(l<90)return'#f6b8cc';return'#'+[r,gg,b].map(v=>Math.round(v*.62).toString(16).padStart(2,'0')).join('')}
+function lineOf(g){const [r,gg,b]=hex2(g.color);return'#'+[r,gg,b].map(v=>Math.round(v*.7).toString(16).padStart(2,'0')).join('')}
+function pat(id,g){const c=g.color,k=inkOf(g);const P=(w,h,inner)=>`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse"><rect width="${w}" height="${h}" fill="${c}"/>${inner}</pattern>`;
+ switch(g.print){
+  case'dots':return P(14,14,`<circle cx="7" cy="7" r="2.6" fill="${k}"/>`);
+  case'stripes':return P(12,12,`<rect width="5" height="12" fill="${k}" opacity=".75"/>`);
+  case'checks':return P(18,18,`<rect width="9" height="9" fill="${k}" opacity=".4"/><rect x="9" y="9" width="9" height="9" fill="${k}" opacity=".4"/><rect x="9" width="9" height="9" fill="${k}" opacity=".15"/>`);
+  case'hearts':return P(18,18,`<path d="M9 14C3 9.5 4 4.5 9 7C14 4.5 15 9.5 9 14Z" fill="${k}"/>`);
+  case'ornament':return P(30,24,`<path d="M15 21C15 11 7 8 6 13C5 17 10 18 10 14 M15 21C15 11 23 8 24 13C25 17 20 18 20 14" stroke="${k}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`);
+  case'mountains':return P(32,22,`<path d="M0 19L9 8L14 13L21 4L32 19" stroke="${k}" stroke-width="1.8" fill="none" stroke-linejoin="round"/>`);
+  case'image':return S.upload?`<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><rect width="1" height="1" fill="${c}"/><image href="${S.upload.url}" x=".3" y=".28" width=".4" height=".4" preserveAspectRatio="xMidYMid meet"/></pattern>`:P(10,10,'');
+  default:return P(10,10,'');}}
+function piece(g,id){const s=SH[g.type];return `<g>${pat(id,g)}<path d="${s.d}" fill="url(#${id})" stroke="${lineOf(g)}" stroke-width="1.6" stroke-linejoin="round"/><path d="${s.d}" fill="url(#shade)"/><g fill="none" stroke="${lineOf(g)}" stroke-width="1.5" stroke-linecap="round" opacity=".8">${s.x}</g></g>`}
+function outfitSVG(o,cls='gar'){const u='g'+(uidN++);let inner='',vb='0 0 200 240';
+ if(!o.top&&!o.bottom)return'';
+ if(o.top&&(o.top.type==='crop')&&o.bottom)inner=piece(o.bottom,u+'b')+piece(o.top,u+'t');
+ else if(o.top)inner=piece(o.top,u+'t');
+ else{inner=piece(o.bottom,u+'b');vb=VB[o.bottom.type]}
+ if(o.top&&o.top.type==='crop'&&!o.bottom)vb=VB.crop;
+ return `<svg class="${cls}" viewBox="${vb}" aria-hidden="true"><defs></defs>${inner}</svg>`}
+const pieceSVG=g=>`<svg viewBox="${VB[g.type]}" aria-hidden="true">${piece(g,'w'+(uidN++))}</svg>`;
+
+/* ---------- toast & nav ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+const SCR=['feed','avatar','tailors','order','profile'];let cur='';
+function go(n){if(!SCR.includes(n))n='feed';if(n===cur)return;cur=n;
+ $$('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+n));
+ $$('.tb,.jump button').forEach(b=>b.classList.toggle('on',b.dataset.go===n));
+ $('#s-'+n).scrollTop=0;
+ if(n==='tailors')renderTailors();if(n==='order')renderOrder();if(n==='profile')renderProfile();if(n==='avatar')renderAvatar();
+ if(n==='avatar'){init3D();start3D()}else stop3D();
+ if(location.hash.slice(1)!==n)history.replaceState(null,'','#'+n)}
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+/* ---------- feed ---------- */
+function renderStories(){$('#stories').innerHTML=`<button class="story me" data-go="avatar"><span class="ring"><span class="av" aria-hidden="true">+</span></span>Мой стиль</button>`+Object.entries(PEOPLE).filter(([k])=>k!=='me').map(([k,p])=>`<button class="story" data-toast="Сторис @${p.h}: новый дроп на этой неделе"><span class="ring">${av(p)}</span>${esc(p.n.split(' ')[0])}</button>`).join('')}
+function postHTML(d){const p=PEOPLE[d.a],L=S.liked[d.id];return `<article class="post" data-id="${d.id}">
+ <header>${av(p)}<div><b>${esc(p.n)}</b><small>@${esc(p.h)} · <span style="color:var(--gold)">★</span> ${p.r.toFixed(1)}</small></div><span class="sp"></span>${d.a==='me'?'':`<button class="follow ${S.follow[d.a]?'on':''}" data-follow="${d.a}">${S.follow[d.a]?'Вы подписаны':'Подписаться'}</button>`}</header>
+ <div class="pic" data-pic="${d.id}" style="--g1:${d.bg[0]};--g2:${d.bg[1]}">
+  <svg class="blob b1" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobA"/></svg><svg class="blob b2" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobC"/></svg>
+  <div class="floor"></div>${outfitSVG(d.o)}
+  <button class="made" data-try="${d.id}" aria-label="Made on Sánim: примерить"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logoS"/></svg>Made on Sánim</button>
+  <svg class="burst" viewBox="0 0 24 24" fill="currentColor"><use href="#heart"/></svg>
+ </div>
+ <div class="acts">
+  <button class="ib like ${L?'on':''}" data-like="${d.id}" aria-label="Нравится" aria-pressed="${!!L}"><svg class="ico" viewBox="0 0 24 24"><use href="#heart"/></svg></button><span class="cnt">${(d.likes+(L?1:0)).toLocaleString('ru-RU')}</span>
+  <button class="ib" aria-label="Комментарии" data-toast="«Хочу такое же, но в мятном!» и ещё ${d.com||12} комментариев"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></button><span class="cnt">${d.com||12}</span>
+  <button class="ib" aria-label="Поделиться" data-toast="Ссылка со значком «Made on Sánim» готова для TikTok"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button>
+  <span class="sp"></span>
+  <button class="ib save ${S.saved[d.id]?'on':''}" data-save="${d.id}" aria-label="Сохранить"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></button>
+ </div>
+ <div class="cap"><h3>${esc(d.t)}</h3><p>${esc(d.cap||'')}</p><div class="tags">${esc(d.tags||'')}</div></div>
+ <div class="buy"><div><small>${esc(d.fab)} · пошив 5–7 дней</small><strong>${fmt(d.price)}</strong></div><button class="btn" data-try="${d.id}">Примерить на себя</button></div>
+</article>`}
+const FW=`<div class="fw"><svg class="blob" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobB"/></svg><svg class="blob" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobA"/></svg><h3>Sánim Fashion Week</h3><p>Голосуй за дизайн сезона. Победителя отошьют лимитированной коллекцией в Алматы.</p><button class="btn" data-ft="fw">Смотреть показ</button></div>`;
+function renderFeed(){let L=DESIGNS.slice();if(S.ft==='trend')L.sort((a,b)=>b.likes-a.likes);if(S.ft==='fw')L=L.filter(d=>d.fw);
+ const h=L.map(postHTML);if(S.ft!=='fw')h.splice(2,0,FW);else h.unshift(FW.replace('Смотреть показ','Голосовать').replace('data-ft="fw"','data-toast="Твой голос учтён"'));
+ $('#posts').innerHTML=h.join('');$$('#feedTabs button').forEach(b=>b.classList.toggle('on',b.dataset.ft===S.ft))}
+const findD=id=>DESIGNS.concat(MY).find(d=>d.id===id);
+function like(id,force){const d=findD(id);if(!d)return;S.liked[id]=force?true:!S.liked[id];const post=$(`.post[data-id="${id}"]`);if(!post)return;
+ const b=$('.like',post);b.classList.toggle('on',S.liked[id]);b.setAttribute('aria-pressed',S.liked[id]);b.nextElementSibling.textContent=(d.likes+(S.liked[id]?1:0)).toLocaleString('ru-RU')}
+function tryOn(id){const d=findD(id);if(!d)return;S.design=d;S.outfit=JSON.parse(JSON.stringify(d.o));S.fab=Math.max(0,FABS.findIndex(f=>f.n===d.fab));go('avatar');renderAvatar();apply3D();toast(`Примеряем «${d.t.replace(/.*«|».*/g,'')}» на твой аватар`)}
+
+/* ---------- avatar screen ---------- */
+function wardItems(){const out=[],seen=new Set();for(const d of DESIGNS.concat(MY)){for(const k of['top','bottom']){const g=d.o[k];if(!g)continue;const key=g.type+g.color+g.print;if(seen.has(key))continue;seen.add(key);out.push({slot:k==='top'&&g.type!=='dress'?'top':(g.type==='dress'?'dress':'bottom'),g,from:d.t})}}return out}
+const WARD=wardItems();
+const same=(a,b)=>a&&b&&a.type===b.type&&a.color===b.color&&a.print===b.print;
+function renderAvatar(){const d=S.design,p=PEOPLE[d.a]||PEOPLE.me;
+ $('#lookT').textContent=d.t;$('#lookA').textContent=d.a==='me'?'твой дизайн':'by '+p.n;
+ $('#ward').innerHTML=WARD.map((w,i)=>{const on=same(S.outfit.top,w.g)||same(S.outfit.bottom,w.g);return `<button class="wi ${on?'on':''}" data-w="${i}" aria-pressed="${on}"><span class="th">${pieceSVG(w.g)}</span>${esc(NAME[w.g.type])}<small>${esc(w.from.replace(/.*«|».*/g,''))}</small></button>`}).join('');
+ $('#fits').innerHTML=FITS.map((f,i)=>`<button class="${i===S.fit?'on':''}" data-fit="${i}">${f.n}</button>`).join('');$('#fitd').textContent=FITS[S.fit].d;
+ $('#fabs').innerHTML=FABS.map((f,i)=>`<button class="chip ${i===S.fab?'on':''}" data-fab="${i}">${f.n}<small>${f.p?'+'+fmt(f.p):'база'}</small></button>`).join('');
+ $('#tot').textContent=fmt(total());
+ if(!G.r)$('#fallback').innerHTML=outfitSVG(S.outfit,'')}
+function total(){return outfitPrice()+FABS[S.fab].p}
+function outfitPrice(){const d=S.design;if(d.a!=='me'||!d.ai)return d.price;const o=S.outfit;return (o.top?PRICE[o.top.type]:0)+(o.bottom?PRICE[o.bottom.type]:0)}
+function wear(i){const w=WARD[i],g=JSON.parse(JSON.stringify(w.g)),o=S.outfit;
+ if(w.slot==='dress'){if(same(o.top,g)){o.top=null}else{o.top=g;o.bottom=null}}
+ else if(w.slot==='top'){if(same(o.top,g))o.top=null;else o.top=g}
+ else{if(same(o.bottom,g))o.bottom=null;else{o.bottom=g;if(o.top&&o.top.type==='dress')o.top=null}}
+ S.design={...S.design,id:'mix',t:'Мой образ',a:'me',ai:1,fab:FABS[S.fab].n,o:JSON.parse(JSON.stringify(o)),bg:['#fbd3e0','#f2a9c2']};
+ renderAvatar();apply3D()}
+
+/* ---------- AI chat ---------- */
+const QP=['Платье на выпускной, лавандовое в горошек','Oversize худи с казахским орнаментом','Белая футболка и голубая юбка','Мятные брюки в сердечки и белый топ'];
+function bubble(html,who){const m=document.createElement('div');m.className='m '+who;m.innerHTML=html;$('#msgs').append(m);$('#msgs').scrollTop=1e5;return m}
+function ask(text){if(!text.trim())return;bubble(esc(text),'me');$('#q').value='';const ty=bubble('<span class="typing"><i></i><i></i><i></i></span>','ai');ty.style.padding='0';
+ setTimeout(()=>{ty.remove();const r=generate(text);bubble(r,'ai')},1100)}
+const COL=[['лаванд|сирен|фиол','#dccbf2','лавандовый'],['голуб|син|небес','#c4dcf4','голубой'],['мят|зел|олив','#c7ead8','мятный'],['чёрн|черн','#3b2c34','чёрный'],['бел|молоч','#fdf8f9','белый'],['жёлт|желт|лимон','#f8e7a6','лимонный'],['беж|песоч|кофе','#ecdccb','бежевый'],['красн|алый|вишн','#e0607e','вишнёвый'],['роз|пудр','#f7bdd0','пудровый']];
+const PRT=[['горош|точк','dots','в горошек'],['полос','stripes','в полоску'],['сердц|сердеч','hearts','в сердечки'],['орнамент|казах|оюл|ою','ornament','с орнаментом қошқар мүйіз'],['клет','checks','в клетку'],['гор(?!ош)|тау|алатау','mountains','с горами Алатау']];
+function generate(text){const t=text.toLowerCase();
+ const cols=COL.map(c=>{const m=t.search(new RegExp(c[0]));return m<0?null:{i:m,c:c[1],n:c[2]}}).filter(Boolean).sort((a,b)=>a.i-b.i);
+ const pr=PRT.find(p=>new RegExp(p[0]).test(t));
+ let top=null,bottom=null;
+ const typed=/плать|выпуск|вечер|сарафан|худи|толстов|оверсайз|oversize|свитшот|футбол|майк|топ|кроп|юбк|брюк|штан|джинс|wide|летн|лето|жар|пляж|учёб|учеб|офис|универ/.test(t);
+ if(!typed&&(cols.length||pr)&&(S.outfit.top||S.outfit.bottom)){const g=S.outfit.top||S.outfit.bottom;if(cols[0])g.color=cols[0].c;if(pr){g.print=pr[1];delete g.ink}else if(g.print==='image'&&!S.upload)g.print='none';
+  if(g.print==='dots')g.ink='#fff';S.design={...S.design,a:'me',ai:1,o:JSON.parse(JSON.stringify(S.outfit))};renderAvatar();apply3D();
+  return `Обновила ${NAME[g.type]}: ${[cols[0]?cols[0].n+' цвет':'',pr?pr[2]:''].filter(Boolean).join(', ')}. Итого ${fmt(total())}.<div class="acts2"><button data-go="tailors">Найти швею</button><button data-publish="1">Опубликовать в ленту</button></div>`}
+ if(/плать|выпуск|вечер|сарафан/.test(t))top='dress';else if(/худи|толстов|оверсайз|oversize|свитшот/.test(t))top='hoodie';else if(/футбол|майк/.test(t))top='tee';else if(/топ|кроп/.test(t))top='crop';
+ if(top!=='dress'){if(/юбк/.test(t))bottom='skirt';else if(/брюк|штан|джинс|wide/.test(t))bottom='pants'}
+ if(!top&&!bottom){if(/летн|лето|жар|пляж/.test(t)){top='tee';bottom='skirt'}else if(/учёб|учеб|офис|универ/.test(t)){top='crop';bottom='pants'}}
+ if(!top&&!bottom&&!cols.length&&!pr){const presets=[['hoodie','pants'],['dress',null],['crop','skirt']];[top,bottom]=presets[S.aiN%3]}
+ if(!top&&bottom)top='crop';if(top&&top!=='dress'&&!bottom)bottom=top==='hoodie'?'pants':'skirt';if(!top)top='tee';
+ const mainIsBottom=/(юбк|брюк|штан)[^,.]*$/.test(t.split(/ и /)[0])&&top==='crop';
+ const c1=cols[0]?cols[0].c:'#f7bdd0',c2=cols[1]?cols[1].c:(top==='crop'?'#fffaf7':'#fbf3f5');
+ const g1={type:top,color:mainIsBottom?c2:c1,print:mainIsBottom?'none':(pr?pr[1]:'none')};
+ const g2=bottom?{type:bottom,color:mainIsBottom?c1:c2,print:mainIsBottom&&pr?pr[1]:'none'}:null;
+ if(g1.print==='dots'&&g1.color!=='#3b2c34')g1.ink='#fff';
+ S.outfit={top:g1,bottom:g2};S.aiN++;
+ const nm=['Арман','Сезім','Жұлдыз','Шуақ','Нұр'][S.aiN%5];
+ S.design={id:'ai'+S.aiN,t:`Мой дизайн «${nm}»`,a:'me',ai:1,fab:FABS[S.fab].n,price:0,likes:0,bg:['#fbd3e0','#f2a9c2'],o:JSON.parse(JSON.stringify(S.outfit))};
+ renderAvatar();apply3D();
+ const cname=h=>(COL.find(c=>c[1]===h)||[0,0,'молочный'])[2];
+ const part=g=>`${NAME[g.type]} (${[cname(g.color)+' цвет',g.print!=='none'?(PRT.find(p=>p[1]===g.print)||[0,0,''])[2]:''].filter(Boolean).join(', ')})`;
+ const desc=[g1,g2].filter(Boolean).map(part).join(' + ');
+ return `Собрала образ «${nm}»: ${esc(desc)}. Уже на твоём аватаре. Фасон ${FITS[S.fit].n}, ткань ${FABS[S.fab].n.toLowerCase()}, итого ${fmt(total())}. Можно уточнить цвет, принт или длину.<div class="acts2"><button data-go="tailors">Найти швею</button><button data-publish="1">Опубликовать в ленту</button><button data-walk="1">Показать в движении</button></div>`}
+function publish(){const d={...S.design,id:'pub'+Date.now(),cap:'Создано с Sánim AI на моём аватаре.',tags:'#madeonsanim',likes:0,com:0,fab:FABS[S.fab].n,price:total(),o:JSON.parse(JSON.stringify(S.outfit))};DESIGNS.unshift(d);MY.unshift(d);S.ft='you';renderFeed();go('feed');toast('Опубликовано. Тебе будет идти 10% с каждого заказа этого дизайна')}
+
+/* ---------- tailors ---------- */
+function renderTailors(){let L=TAILORS.map((t,i)=>({...t,i}));const q=($('#ts').value||'').toLowerCase().trim();
+ if(q)L=L.filter(t=>(t.n+t.d+t.s).toLowerCase().includes(q));
+ if(S.tf==='cert')L=L.filter(t=>t.cert);
+ L.sort(S.tf==='price'?(a,b)=>a.from-b.from:S.tf==='days'?(a,b)=>a.dn-b.dn:(a,b)=>b.r-a.r);
+ $$('#tf .chip').forEach(c=>c.classList.toggle('on',c.dataset.tf===S.tf));
+ $('#tcount').textContent=L.length+' рядом';
+ $('#tctx').innerHTML=`<span class="th">${outfitSVG(S.outfit,'')||''}</span><div><small class="sub">Шьём твой дизайн</small><b>${esc(S.design.t)}</b><small class="sub">${FITS[S.fit].n} · ${FABS[S.fab].n} · размер S</small></div>`;
+ const thumbs=[DESIGNS[0].o.top,DESIGNS[1].o.top,DESIGNS[3].o.bottom];
+ $('#tlist').innerHTML=L.length?L.map((t,k)=>`<article class="tl" style="animation-delay:${k*60}ms">
+  <div class="tl-top"><span style="position:relative;flex:none;display:block">${av({n:t.n,c:t.c})}${S.tf==='rating'&&!q?`<span class="rank" style="top:0;left:0">${k+1}</span>`:''}</span><div><b>${esc(t.n)}</b><small>${esc(t.d)} · ${esc(t.s)}</small><div class="rt"><span class="stars" style="--v:${t.r/5*100}%" aria-hidden="true">★★★★★</span>${t.r.toFixed(1)} · ${t.rev} отзывов</div>${t.cert?'<span class="cert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Сертификат Sánim</span>':''}</div></div>
+  <div class="tl-st"><div><b>${t.ord}</b><small>заказов</small></div><div><b>${t.days}</b><small>срок</small></div><div><b>от ${fmt(t.from)}</b><small>пошив</small></div></div>
+  <div class="rev"><span class="ph">${thumbs.map((g,j)=>j<2?`<span>${pieceSVG(g)}</span>`:'').join('')}</span><span>«${esc(t.q)}» <b>— ${esc(t.who)}</b></span></div>
+  <button class="btn wide ${S.tailor===t.i?'lt':''}" data-tailor="${t.i}">${S.tailor===t.i?'Выбрана · продолжить':'Выбрать и заказать'}</button></article>`).join(''):'<div class="empty">Никого не нашли. Попробуй другой район.</div>'}
+
+/* ---------- order ---------- */
+const STEPS=[['Принят','Швея получила мерки и дизайн'],['Шьётся','Крой и пошив по твоему аватару'],['Проверка качества','Менеджер Sánim проверяет швы и размеры'],['Доставка','Курьер по Алматы, 1–2 дня']];
+function renderOrder(){const o=$('#order'),t=TAILORS[S.tailor??0],base=total(),disc=S.promo?Math.round(base*.15):0,sum=base-disc;
+ $('#oTitle').textContent=S.paid?'Мой заказ':'Оформление';
+ if(!S.paid){o.innerHTML=`<div class="card"><div class="sum"><span class="th">${outfitSVG(S.outfit,'')}</span><div><b>${esc(S.design.t)}</b><small class="sub">${FITS[S.fit].n} · ${FABS[S.fab].n} · по меркам аватара</small></div></div>
+  <div style="margin-top:12px"><div class="kv"><span>Швея</span><b>${esc(t.n)} ★ ${t.r}</b></div><div class="kv"><span>Срок</span><b>${t.days}</b></div><div class="kv"><span>Доставка по Алматы</span><b>бесплатно</b></div></div>
+  ${S.tailor==null?'<button class="btn lt wide" data-go="tailors" style="margin-top:8px">Выбрать другую швею</button>':''}</div>
+  <div class="card"><h3 style="font-size:15px;margin-bottom:10px">Оплата</h3><div class="pay">
+   ${[['kaspi','Kaspi.kz','Оплата в приложении Kaspi','#f14635','K'],['card','Банковская карта','Visa, Mastercard','#2b1a22','VISA'],['inst','Рассрочка 0-0-12','Kaspi Рассрочка, от '+fmt(sum/12)+' в месяц','#b13f68','0-12']].map(p=>`<label><input type="radio" name="pay" value="${p[0]}" ${S.pay===p[0]?'checked':''}><span class="pm" style="background:${p[3]}">${p[4]}</span><span>${p[1]}<small>${p[2]}</small></span></label>`).join('')}
+  </div><div style="margin-top:10px"><button class="promo ${S.promo?'on':''}" id="promo" aria-pressed="${S.promo}">Промокод MYMARK <em>${S.promo?'−15% применён':'−15% на первый заказ'}</em></button></div></div>
+  <div class="card"><div class="kv"><span>Дизайн и пошив</span><b>${fmt(base)}</b></div>${disc?`<div class="kv"><span>Скидка MYMARK</span><b style="color:var(--deep)">−${fmt(disc)}</b></div>`:''}<div class="kv"><span style="color:var(--ink);font-weight:800">К оплате</span><b style="font:600 18px Unbounded">${fmt(sum)}</b></div>
+   <div class="split">Куда идут деньги<div class="bar"><i style="width:50%;background:var(--rose)"></i><i style="width:10%;background:var(--deep)"></i><i style="width:40%;background:#ecd3dc"></i></div>≈50% швее за пошив и ткань · 10% дизайнеру · остальное доставка, проверка качества и Sánim</div>
+   <button class="btn wide" id="payB" style="margin-top:14px">Оплатить ${fmt(sum)}</button></div><div style="height:10px"></div>`;return}
+ const done=S.step>=STEPS.length-1;
+ o.innerHTML=`<div class="card okay"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><circle class="ring2" cx="40" cy="40" r="36"/><path d="m24 41 11 11 22-24"/></svg><b style="font:600 17px Unbounded">${done?'Заказ доставлен':'Заказ №SN-2412 оплачен'}</b><div class="sub">${esc(S.design.t)} · ${esc(t.n)}</div></div>
+ <div class="card"><div class="trk">${STEPS.map((s,i)=>`<div class="st ${i<S.step||(done&&i===S.step)?'done':i===S.step?'cur':''}"><b>${s[0]}</b><small>${s[1]}${i<=S.step?' · '+['4 дек, 18:40','5 дек, 10:15','9 дек, 16:00','10 дек, 12:30'][i]:''}</small></div>`).join('')}</div>
+ ${done?`<div style="text-align:center"><b>Оцени швею</b><div class="rate">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" class="${n<=S.rate?'on':''}" aria-label="${n} из 5">★</button>`).join('')}</div></div>`:'<button class="btn lt wide" id="nextS">Следующий статус (демо)</button>'}</div>
+ <div class="card"><div class="row" style="margin-bottom:10px">${av({n:t.n,c:t.c})}<div><b>${esc(t.n)}</b><div class="sub">обычно отвечает за 10 минут</div></div></div>
+  <div class="tchat msgs" id="tchat"><div class="m ai">Здравствуйте, Жанна! Мерки с аватара получила, начинаю крой ${S.step>0?'и уже шью':'завтра утром'}.</div><div class="m ai">Пришлю фото на примерочном манекене перед отправкой.</div></div>
+  <form class="inrow" id="tF"><label class="vh" for="tq">Сообщение швее</label><input type="text" id="tq" placeholder="Написать швее" autocomplete="off"><button class="snd" aria-label="Отправить"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></div>`}
+function hearts(){const h=$('#hearts');for(let i=0;i<18;i++){const e=document.createElement('i');e.innerHTML='<svg viewBox="0 0 24 24" width="'+(14+Math.random()*18)+'" fill="currentColor"><use href="#heart"/></svg>';e.style.left=Math.random()*100+'%';e.style.animationDelay=Math.random()*.6+'s';h.append(e);setTimeout(()=>e.remove(),3200)}}
+
+/* ---------- profile ---------- */
+function renderProfile(){$$('#roles button').forEach(b=>b.classList.toggle('on',b.dataset.role===S.role));let h='';
+ if(S.role==='client'){h=`<div class="stats"><div><b>${MY.length}</b><small>дизайнов</small></div><div><b>1,2K</b><small>подписчиков</small></div><div><b>${S.paid?5:4}</b><small>заказов</small></div></div>
+  <div class="wrapped"><small>Sánim Wrapped 2026</small><h3>Твой цвет года — пудровый розовый</h3><div class="sub" style="color:#fff;opacity:.9;margin-bottom:12px">7 дизайнов · 3 швеи · 12 400 лайков · любимый фасон Oversize</div><div class="sw"><i style="background:#f7bdd0"></i><i style="background:#dccbf2"></i><i style="background:#fdf8f9"></i><i style="background:#c4dcf4"></i></div><svg class="blob" viewBox="0 0 100 100" aria-hidden="true"><use href="#blobA"/></svg></div>
+  <div class="sect"><h3>Мои дизайны <small>${MY.length} шт.</small></h3></div>`+grid(MY)}
+ else if(S.role==='designer'){const v=[38,52,47,61,70,84];h=`<div class="stats"><div><b>42</b><small>продажи</small></div><div><b>4,9</b><small>рейтинг</small></div><div><b>10%</b><small>с заказа</small></div></div>
+  <div class="card" style="margin-top:14px"><div class="sub">Доход дизайнера за ноябрь</div><b style="font:600 26px Unbounded">${fmt(84000)}</b><div class="sub">42 заказа × 10% от среднего чека 20 000 ₸</div><div class="inc">${v.map((x,i)=>`<i style="height:${x}%;animation-delay:${i*80}ms" title="${x} тыс ₸"></i>`).join('')}</div><div class="row sub" style="justify-content:space-between;margin-top:4px"><span>июн</span><span>ноя</span></div></div>
+  <div class="sect" style="padding-top:4px"><h3>Самые заказываемые</h3></div>`+grid(DESIGNS.slice(0,4))}
+ else{h=`<div class="stats"><div><b>356</b><small>заказов</small></div><div><b>4,9</b><small>рейтинг</small></div><div><b>3</b><small>в работе</small></div></div>
+  <div class="card" style="margin-top:14px"><div class="row"><span class="cert" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Сертификат Sánim</span><span class="sp"></span><span class="sub">уровень Gold</span></div>
+  <div style="margin-top:10px">${[['Худи «Оюлы»','Шьётся · сдать 8 дек'],['Платье «Алма»','Принят · мерки получены'],['Комплект «Бұлт»','Проверка качества']].map(x=>`<div class="kv"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+  <div class="split">Выплата за неделю: <b style="color:var(--ink)">${fmt(156000)}</b> · лучшая швея месяца получает бонус</div></div>`}
+ $('#prof').innerHTML=h+'<div style="height:8px"></div>'}
+const grid=L=>`<div class="grid">${L.map(d=>`<button class="gc" data-try="${d.id}"><span class="th" style="--g1:${d.bg[0]}">${outfitSVG(d.o,'')}</span><b>${esc(d.t)}</b><small><span style="color:var(--deep)">♥</span> ${d.likes} · ${fmt(d.price)}</small></button>`).join('')}</div>`;
+
+/* ---------- 3D mannequin ---------- */
+const G={cl:[],ry:0,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,walk:0};
+const TORSO=[[0,.79],[.1,.795],[.15,.83],[.172,.9],[.175,.96],[.155,1.03],[.128,1.09],[.132,1.16],[.158,1.24],[.172,1.31],[.168,1.37],[.13,1.42],[.07,1.45],[.052,1.48],[.05,1.55],[0,1.56]];
+const LEG=[[0,-.84],[.035,-.835],[.04,-.79],[.038,-.74],[.05,-.62],[.056,-.55],[.047,-.45],[.052,-.4],[.068,-.28],[.082,-.15],[.09,-.05],[.088,.02],[0,.03]];
+const ARM=[[0,-.64],[.026,-.625],[.028,-.6],[.032,-.48],[.036,-.37],[.033,-.32],[.04,-.25],[.046,-.12],[.05,-.03],[.045,.02],[0,.04]];
+const TOPS={hoodie:[[.16,.85],[.2,.86],[.197,.92],[.188,1],[.182,1.1],[.186,1.2],[.196,1.3],[.19,1.37],[.15,1.43],[.09,1.47]],
+ tee:[[.165,.925],[.19,.93],[.184,1],[.165,1.08],[.168,1.17],[.18,1.25],[.19,1.31],[.184,1.37],[.146,1.425],[.085,1.45]],
+ crop:[[.138,1.095],[.15,1.1],[.15,1.16],[.172,1.25],[.188,1.31],[.182,1.37],[.146,1.425],[.085,1.45]],
+ dress:[[.165,1.04],[.142,1.1],[.15,1.17],[.17,1.25],[.18,1.31],[.172,1.36],[.12,1.405]]};
+const SKIRT=[[.31,.55],[.25,.7],[.205,.86],[.188,.97],[.168,1.04],[.152,1.09]],DSKIRT=[[.36,.42],[.29,.6],[.23,.8],[.19,.95],[.168,1.05]];
+const HIP=[[.17,.8],[.18,.88],[.184,.96],[.166,1.03],[.152,1.09]],PLEG=[[.1,-.8],[.095,-.6],[.09,-.45],[.092,-.3],[.1,-.15],[.106,-.04],[.1,.03]];
+const SLV={short:[[.06,-.2],[.058,-.12],[.057,-.03],[.05,.045]],long:[[.05,-.6],[.056,-.57],[.068,-.5],[.07,-.3],[.07,-.1],[.068,0],[.06,.05]]};
+function lathe(p,k=1){return new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0]*k,q[1])),64,Math.PI,Math.PI*2)}
+function pleat(geo,amp,n,y0,y1){const a=geo.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=Math.min(1,Math.max(0,(y0-y)/(y0-y1))),k=1+amp*t*Math.sin(Math.atan2(x,z)*n);a.setX(i,x*k);a.setZ(i,z*k)}geo.computeVertexNormals();return geo}
+function tile(x,p,X,Y,s,ink){x.fillStyle=ink;x.strokeStyle=ink;x.lineWidth=s*.07;x.lineCap='round';x.lineJoin='round';
+ if(p==='dots'){x.beginPath();x.arc(X+s/2,Y+s/2,s*.17,0,7);x.fill()}
+ else if(p==='stripes'){x.globalAlpha=.75;x.fillRect(X,Y,s*.38,s);x.globalAlpha=1}
+ else if(p==='checks'){x.globalAlpha=.4;x.fillRect(X,Y,s/2,s/2);x.fillRect(X+s/2,Y+s/2,s/2,s/2);x.globalAlpha=.15;x.fillRect(X+s/2,Y,s/2,s/2);x.globalAlpha=1}
+ else if(p==='hearts'){const c=X+s/2,m=Y+s/2,r=s*.28;x.beginPath();x.moveTo(c,m+r);x.bezierCurveTo(c-r*2,m-r*.2,c-r*.9,m-r*1.6,c,m-r*.5);x.bezierCurveTo(c+r*.9,m-r*1.6,c+r*2,m-r*.2,c,m+r);x.fill()}
+ else if(p==='ornament'){const c=X+s/2,b=Y+s*.85;x.beginPath();x.moveTo(c,b);x.bezierCurveTo(c,Y+s*.3,c-s*.3,Y+s*.18,c-s*.3,Y+s*.45);x.bezierCurveTo(c-s*.3,Y+s*.62,c-s*.12,Y+s*.62,c-s*.15,Y+s*.5);x.moveTo(c,b);x.bezierCurveTo(c,Y+s*.3,c+s*.3,Y+s*.18,c+s*.3,Y+s*.45);x.bezierCurveTo(c+s*.3,Y+s*.62,c+s*.12,Y+s*.62,c+s*.15,Y+s*.5);x.stroke()}
+ else if(p==='mountains'){x.beginPath();x.moveTo(X,Y+s*.8);x.lineTo(X+s*.3,Y+s*.4);x.lineTo(X+s*.45,Y+s*.58);x.lineTo(X+s*.68,Y+s*.22);x.lineTo(X+s,Y+s*.8);x.stroke()}}
+function mat(g){const T=THREE,c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=g.color;x.fillRect(0,0,512,512);
+ let rep=[2,1.5];
+ if(g.print==='image'&&S.upload){rep=[1,1];const im=S.upload.img,w=150,h=w*im.height/im.width;x.drawImage(im,256-w/2,250-h/2,w,h)}
+ else if(g.print&&g.print!=='none'){const s=64;for(let X=0;X<512;X+=s)for(let Y=0;Y<512;Y+=s)tile(x,g.print,X,Y,s,inkOf(g))}
+ const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(rep[0],rep[1]);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
+ const f=FABS[S.fab];return new T.MeshStandardMaterial({map:tx,roughness:f.ro,metalness:f.n==='Шёлк'?.12:0,side:T.DoubleSide,envMapIntensity:.6})}
+function init3D(){if(G.r||G.fail)return;const wrap=$('#s3d');
+ const T=window.THREE;if(!T){G.fail=1;wrap.classList.add('nogl');renderAvatar();return}
+ try{G.r=new T.WebGLRenderer({canvas:$('#cv'),antialias:true,alpha:true})}catch(e){G.fail=1;G.r=null;wrap.classList.add('nogl');renderAvatar();return}
+ const r=G.r;r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.outputEncoding=T.sRGBEncoding;
+ const sc=G.sc=new T.Scene();G.cam=new T.PerspectiveCamera(27,1,.1,50);G.cam.position.set(0,.98,4.25);G.cam.lookAt(0,.88,0);
+ const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);
+ [[0,'#ffffff'],[.32,'#ffe1ec'],[.48,'#c47f9c'],[.6,'#fff6fa'],[1,'#7a4a60']].forEach(s=>gr.addColorStop(s[0],s[1]));x.fillStyle=gr;x.fillRect(0,0,512,256);
+ x.fillStyle='#fff';x.fillRect(40,50,90,50);x.fillRect(300,40,140,36);x.fillStyle='#ffb3cc';x.fillRect(180,150,120,30);
+ const et=new T.CanvasTexture(c);et.mapping=T.EquirectangularReflectionMapping;et.encoding=T.sRGBEncoding;
+ const pm=new T.PMREMGenerator(r);sc.environment=pm.fromEquirectangular(et).texture;
+ sc.add(new T.HemisphereLight(0xffffff,0xf4c3d3,.5));const d=new T.DirectionalLight(0xffffff,.85);d.position.set(2,4,3);sc.add(d);const rim=new T.DirectionalLight(0xff8fb5,.9);rim.position.set(-3,2,-3);sc.add(rim);
+ const M=G.skin=new T.MeshStandardMaterial({color:0xf9d5e1,metalness:.8,roughness:.2,side:T.DoubleSide});
+ const root=G.root=new T.Group();sc.add(root);const fig=G.fig=new T.Group();root.add(fig);
+ const trunk=G.trunk=new T.Group();trunk.scale.z=.72;fig.add(trunk);trunk.add(new T.Mesh(lathe(TORSO),M));
+ const head=new T.Mesh(new T.SphereGeometry(.095,40,32),M);head.position.y=1.635;head.scale.set(.86,1.12,.95);fig.add(head);
+ G.legs=[];G.arms=[];
+ for(const s of[-1,1]){const lg=new T.Group();lg.position.set(.08*s,.84,0);lg.add(new T.Mesh(lathe(LEG),M));const ft=new T.Mesh(new T.SphereGeometry(.045,24,16),M);ft.position.set(0,-.82,.035);ft.scale.set(.8,.5,1.7);lg.add(ft);fig.add(lg);G.legs.push(lg);
+  const ag=new T.Group();ag.position.set(.2*s,1.37,0);ag.rotation.z=.1*s;ag.add(new T.Mesh(lathe(ARM),M));const hd=new T.Mesh(new T.SphereGeometry(.034,20,16),M);hd.position.y=-.655;hd.scale.set(.75,1.35,.55);ag.add(hd);fig.add(ag);G.arms.push(ag)}
+ const base=new T.Mesh(new T.CylinderGeometry(.42,.47,.05,72),new T.MeshStandardMaterial({color:0xf6b8cc,metalness:.35,roughness:.3}));base.position.y=-.03;root.add(base);
+ const ring=new T.Mesh(new T.TorusGeometry(.445,.014,12,120),M);ring.rotation.x=Math.PI/2;ring.position.y=-.005;root.add(ring);
+ const cv=$('#cv');let lx=0;
+ cv.addEventListener('pointerdown',e=>{G.drag=true;lx=e.clientX});
+ addEventListener('pointermove',e=>{if(!G.drag)return;G.ry+=(e.clientX-lx)*.012;lx=e.clientX});
+ addEventListener('pointerup',()=>G.drag=false);addEventListener('pointercancel',()=>G.drag=false);
+ G.ro=new ResizeObserver(size3D);G.ro.observe(wrap);size3D();apply3D()}
+function size3D(){if(!G.r)return;const w=$('#s3d').clientWidth,h=$('#s3d').clientHeight;if(!w||!h)return;G.r.setSize(w,h,false);G.cam.aspect=w/h;G.cam.updateProjectionMatrix()}
+function add(mesh,parent){parent.add(mesh);G.cl.push(mesh);return mesh}
+function apply3D(){if(!G.r){if($('#fallback'))$('#fallback').innerHTML=outfitSVG(S.outfit,'');return}const T=THREE;
+ for(const m of G.cl){m.parent.remove(m);m.geometry.dispose();if(m.material.map)m.material.map.dispose();m.material.dispose()}G.cl=[];
+ const o=S.outfit,k=FITS[S.fit].k;
+ if(o.top){const t=o.top,m=mat(t);add(new T.Mesh(lathe(TOPS[t.type],k),m),G.trunk);
+  if(t.type==='dress'){const sk=add(new T.Mesh(pleat(lathe(DSKIRT,k),.035,20,1.0,.42),m),G.fig);sk.scale.z=.82}
+  else{const sl=t.type==='hoodie'?SLV.long:SLV.short;G.arms.forEach(a=>add(new T.Mesh(lathe(sl,k),m),a));
+   if(t.type==='hoodie'){const col=add(new T.Mesh(new T.TorusGeometry(.082,.036,16,48),m),G.fig);col.position.set(0,1.455,-.01);col.rotation.x=Math.PI/2+.25;col.scale.set(1.15,1,1)}}}
+ if(o.bottom){const b=o.bottom,m=mat(b);
+  if(b.type==='skirt'){const sk=add(new T.Mesh(pleat(lathe(SKIRT,k),.03,22,1.06,.55),m),G.fig);sk.scale.z=.82}
+  else{const hp=add(new T.Mesh(lathe(HIP,k),m),G.fig);hp.scale.z=.72;G.legs.forEach(l=>add(new T.Mesh(lathe(PLEG,k),m),l))}}}
+let last=0;
+function loop(t){if(!G.run)return;requestAnimationFrame(loop);const dt=Math.min(.05,(t-(last||t))/1000);last=t;
+ if(!G.drag&&G.auto)G.ry+=dt*.55;G.root.rotation.y+=(G.ry-G.root.rotation.y)*.18;
+ let a=0;if(G.walk>0){G.walk-=dt;const e=Math.min(1,G.walk,(4-G.walk)*2);a=Math.sin(t/1000*6.5)*e}
+ G.legs[0].rotation.x=a*.38;G.legs[1].rotation.x=-a*.38;G.arms[0].rotation.x=-a*.32;G.arms[1].rotation.x=a*.32;G.fig.position.y=Math.abs(a)*.018;G.fig.position.z=0;
+ G.r.render(G.sc,G.cam)}
+function start3D(){if(!G.r||G.run)return;G.run=true;last=0;size3D();requestAnimationFrame(loop)}
+function stop3D(){G.run=false}
+function walk(){G.walk=4;$('#tWalk').classList.add('on');setTimeout(()=>$('#tWalk').classList.remove('on'),4000)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const el=e.target.closest('button,[data-go]');if(!el)return;const ds=el.dataset;
+ if(ds.try){tryOn(ds.try);return}
+ if(ds.go){go(ds.go);return}
+ if(ds.toast)toast(ds.toast);
+ if(ds.like)like(ds.like);
+ if(ds.save){S.saved[ds.save]=!S.saved[ds.save];el.classList.toggle('on',S.saved[ds.save]);toast(S.saved[ds.save]?'Сохранено в подборку':'Убрано из подборки')}
+ if(ds.follow){S.follow[ds.follow]=!S.follow[ds.follow];$$(`[data-follow="${ds.follow}"]`).forEach(b=>{b.classList.toggle('on',S.follow[ds.follow]);b.textContent=S.follow[ds.follow]?'Вы подписаны':'Подписаться'})}
+ if(ds.ft){S.ft=ds.ft;renderFeed();$('#s-feed').scrollTo({top:0,behavior:'smooth'})}
+ if(ds.w)wear(+ds.w);
+ if(ds.fit){S.fit=+ds.fit;renderAvatar();apply3D()}
+ if(ds.fab){S.fab=+ds.fab;renderAvatar();apply3D()}
+ if(ds.publish)publish();
+ if(ds.walk)walk();
+ if(ds.tf){S.tf=ds.tf;renderTailors()}
+ if(ds.tailor){S.tailor=+ds.tailor;S.paid=false;S.step=0;go('order');renderOrder();toast(`${TAILORS[S.tailor].n.split(' ')[0]} получит мерки с твоего аватара`)}
+ if(ds.role){S.role=ds.role;renderProfile()}
+ if(ds.rate){S.rate=+ds.rate;renderOrder();toast('Спасибо! Отзыв поднимет рейтинг швеи')}
+ if(ds.q)ask(ds.q);
+ if(el.id==='promo'){S.promo=!S.promo;renderOrder()}
+ if(el.id==='payB'){el.textContent='Оплачиваем…';el.disabled=true;setTimeout(()=>{S.paid=true;S.step=0;renderOrder();$('#s-order').scrollTop=0;hearts();toast('Оплачено. Швея уже получила заказ')},900)}
+ if(el.id==='nextS'){S.step=Math.min(STEPS.length-1,S.step+1);renderOrder();if(S.step===STEPS.length-1)hearts()}
+ if(el.id==='tWalk')walk();
+ if(el.id==='tRot'){G.auto=!G.auto;el.classList.toggle('on',G.auto)}
+ if(el.id==='tReset'){S.outfit={top:null,bottom:null};renderAvatar();apply3D();toast('Аватар без одежды. Выбери вещи из гардероба')}
+});
+document.addEventListener('dblclick',e=>{const p=e.target.closest('[data-pic]');if(!p)return;like(p.dataset.pic,true);const b=$('.burst',p);b.classList.remove('go');void b.offsetWidth;b.classList.add('go')});
+document.addEventListener('change',e=>{if(e.target.name==='pay'){S.pay=e.target.value}});
+$('#chatF').addEventListener('submit',e=>{e.preventDefault();ask($('#q').value)});
+$('#ts').addEventListener('input',renderTailors);
+document.addEventListener('submit',e=>{if(e.target.id!=='tF')return;e.preventDefault();const v=$('#tq').value.trim();if(!v)return;const c=$('#tchat');const m=document.createElement('div');m.className='m me';m.textContent=v;c.append(m);$('#tq').value='';setTimeout(()=>{const r=document.createElement('div');r.className='m ai';r.textContent='Поняла, учту! Пришлю фото, как будет готово.';c.append(r)},900)});
+$('#up').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{S.upload={url,img};const g=S.outfit.top&&S.outfit.top.type!=='dress'?S.outfit.top:{type:'hoodie',color:'#fdf8f9'};g.print='image';S.outfit.top=g;if(!S.outfit.bottom)S.outfit.bottom={type:'pants',color:'#fbf3f5',print:'none'};
+ S.design={id:'up',t:'Мой рисунок',a:'me',ai:1,price:0,likes:0,bg:['#fbd3e0','#f2a9c2'],o:S.outfit};bubble(`Мой рисунок<img src="${url}" alt="Загруженный рисунок">`,'me');renderAvatar();apply3D();
+ setTimeout(()=>bubble(`Перенесла твой рисунок на ${NAME[g.type]}. Посмотри на аватаре, можно поменять цвет базы: напиши, например, «сделай голубым».<div class="acts2"><button data-go="tailors">Найти швею</button><button data-publish="1">Опубликовать</button></div>`,'ai'),700)};img.src=url});
+
+
+/* ---------- init ---------- */
+renderStories();renderFeed();
+bubble('Привет, Жанна! Я твой AI-стилист. Опиши, что хочешь надеть, или загрузи свой рисунок, а я соберу вещь прямо на твоём аватаре.','ai');
+$('#qp').innerHTML=QP.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+renderAvatar();
+go(location.hash.slice(1)||'feed');
+}
+</script>
+</body>
+</html>
